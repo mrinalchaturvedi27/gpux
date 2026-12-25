@@ -28,6 +28,10 @@ def test_imports_and_what_is_unknown():
     assert preflight.unknown_imports("import yaml", []) == ["yaml"]
 
 
+def test_preinstalled_scientific_packages_do_not_warn():
+    assert preflight.unknown_imports("import sympy, nltk", []) == []
+
+
 @pytest.fixture
 def here(world, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
