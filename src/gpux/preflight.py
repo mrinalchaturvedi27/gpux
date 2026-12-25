@@ -36,6 +36,7 @@ PIP_NAMES = {
 PREINSTALLED = set(sys.stdlib_module_names) | {
     "torch", "torchvision", "torchaudio", "numpy", "pandas", "sklearn", "scipy", "matplotlib", "PIL",
     "cv2", "tqdm", "seaborn", "transformers", "xgboost", "lightgbm", "requests", "IPython", "google",
+    "sympy", "nltk",
 }
 
 
