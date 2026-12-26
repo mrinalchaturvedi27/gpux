@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 
 from . import preflight
@@ -125,9 +126,12 @@ def _best(name: str, values: dict[int, float]) -> int | None:
     """Row with the best value, when the metric's name says which way is better."""
     if len(values) < 2:
         return None
-    if any(w in name.lower() for w in ("loss", "error", "err", "mse", "mae")):
+    name = name.lower()
+    # Match metric components such as val_iou without mistaking "previous" for IoU.
+    parts = set(re.split(r"[_.-]", name))
+    if "perplexity" in parts or any(w in name for w in ("loss", "error", "err", "mse", "mae")):
         return min(values, key=lambda row: values[row])
-    if any(w in name.lower() for w in ("acc", "f1", "auc", "score", "reward")):
+    if parts & {"precision", "recall", "iou", "bleu"} or any(w in name for w in ("acc", "f1", "auc", "score", "reward")):
         return max(values, key=lambda row: values[row])
     return None
 

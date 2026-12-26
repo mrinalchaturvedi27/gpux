@@ -43,6 +43,30 @@ def test_each_value_runs_once_and_both_services_help(world, race):
     assert "n 5" in out and "may use some of your 799 compute units" in err
 
 
+def test_race_marks_high_scores_and_low_perplexity(race):
+    Path("train.py").write_text("""
+import argparse
+p = argparse.ArgumentParser()
+p.add_argument("--lr", type=int)
+i = p.parse_args().lr
+for name, values in {
+    "precision": (0.61, 0.81),
+    "recall": (0.62, 0.82),
+    "IoU": (0.63, 0.83),
+    "BLEU": (24, 32),
+    "perplexity": (12, 18),
+    "previous": (1, 2),
+}.items():
+    print(f"GPUX_METRIC {name}={values[i]}")
+""")
+    code, out, _ = race("lr=0,1")
+    assert code == 0
+    table = rows(out)
+    assert "12 *" in table["lr=0"] and table["lr=0"].count("*") == 1
+    assert all(f"{value} *" in table["lr=1"] for value in ("0.81", "0.82", "0.83", "32"))
+    assert table["lr=1"].count("*") == 4  # "previous" is not an IoU metric
+
+
 def test_vary_is_the_same_as_positional(world, race):
     assert race("--vary", "lr=0.1,0.2")[0] == 0
     assert [a.label for a in world.store.all()] and len(world.store.all()) == 2
