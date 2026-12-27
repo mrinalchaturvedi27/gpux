@@ -51,6 +51,26 @@ def test_quota(world, capsys):
     assert "29.5 of 30 GPU hours" in out and "799 compute units" in out
 
 
+def test_quota_json(world, capsys):
+    import json
+
+    assert cli.main(["quota", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["kaggle"]["remaining"] == 29.5
+    assert data["kaggle"]["total"] == 30.0
+    assert data["colab"]["units"] == 799.4
+
+
+def test_quota_json_reports_unreachable_service(world, capsys):
+    import json
+
+    world.scenario(kaggle_signed_out=True)
+    assert cli.main(["quota", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["kaggle"]["error"]
+    assert data["colab"]["units"] == 799.4
+
+
 @pytest.fixture
 def no_colab(world, tmp_path, monkeypatch):
     """A terminal, no Colab tool, and a pipx that would install one."""

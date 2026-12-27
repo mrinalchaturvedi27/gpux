@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -189,15 +190,29 @@ def colab_line(units: float) -> str:
     return f"{units:.0f} compute units left" if units > 0 else "free T4s, when one is available"
 
 
-def quota(store: Store) -> int:
+def quota(store: Store, as_json: bool = False) -> int:
     def ask(work):
         try:
-            return work()
+            return work(), None
         except ServiceProblem as e:
-            return f"unavailable ({e})"
+            return None, str(e)
 
     with ThreadPoolExecutor() as pool:
-        k = pool.submit(ask, lambda: kaggle_line(Kaggle(store).quota()))
-        c = pool.submit(ask, lambda: colab_line(Colab(store).units()))
-        print(f"Kaggle  {k.result()}\nColab   {c.result()}")
+        k_future = pool.submit(ask, lambda: Kaggle(store).quota())
+        c_future = pool.submit(ask, lambda: Colab(store).units())
+        k, k_err = k_future.result()
+        c, c_err = c_future.result()
+    if as_json:
+        data: dict = {}
+        data["kaggle"] = (
+            {"remaining": k["remaining"], "total": k["total"], "refresh": k.get("refresh", "")}
+            if k_err is None
+            else {"error": k_err}
+        )
+        data["colab"] = {"units": c} if c_err is None else {"error": c_err}
+        print(json.dumps(data))
+    else:
+        k_text = f"unavailable ({k_err})" if k_err is not None else kaggle_line(k)
+        c_text = f"unavailable ({c_err})" if c_err is not None else colab_line(c)
+        print(f"Kaggle  {k_text}\nColab   {c_text}")
     return 0
