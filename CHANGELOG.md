@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `gpux quota --json` prints Kaggle hours and Colab units as JSON, with an error field instead of a crash when a service cannot be reached.
+
 ## 1.0.2
 
 - Rewritten README, now on the PyPI page too: a quick start, what a script needs for a race or for seeds, and what to expect from Kaggle's queue.

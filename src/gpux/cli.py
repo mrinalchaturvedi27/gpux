@@ -88,7 +88,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"gpux {__version__}")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
     commands.add_parser("setup", help="check sign-ins and fix what is missing")
-    commands.add_parser("quota", help="show how much GPU time is left")
+    quota_parser = commands.add_parser("quota", help="show how much GPU time is left")
+    quota_parser.add_argument("--json", action="store_true", help="print the quota as JSON")
     p = commands.add_parser(
         "run", help="run a script on a GPU, or several scripts as a queue",
         usage="gpux run [options] script.py [more.py ...] [-- script arguments]",
@@ -206,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "setup":
             return setup.setup(store)
         if args.command == "quota":
-            return setup.quota(store)
+            return setup.quota(store, as_json=args.json)
         if args.command == "check":
             return scheduler.check(store, args.run_id)
         if args.command == "resume":
